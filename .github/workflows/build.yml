@@ -14,7 +14,10 @@ jobs:
       - name: Unzip S2Vision source
         run: |
           unzip -o S2Vision-main.zip -d src
+          echo "--- files in src ---"
           ls -la src
+          echo "--- searching for gradle files ---"
+          find src -maxdepth 4 \( -name "settings.gradle*" -o -name "build.gradle*" -o -name "gradlew" \)
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -22,15 +25,21 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
       - name: Build Debug APK
         run: |
           cd src
-          GRADLEW=$(find . -maxdepth 3 -name gradlew | head -n 1)
-          echo "Found gradlew at: $GRADLEW"
-          DIR=$(dirname "$GRADLEW")
-          cd "$DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          PROJECT_DIR=$(find . -maxdepth 4 -name "settings.gradle*" -exec dirname {} \; | head -n 1)
+          echo "Project directory: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
